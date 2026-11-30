@@ -64,17 +64,18 @@ test('header checkbox distinguishes none, some and all loaded tasks', async ({pa
 
 test('task selection stays available while the table scrolls horizontally', async ({page}) => {
   const table = page.locator('.table-wrap');
-  const header = page.getByRole('checkbox', {name:'Select loaded tasks', exact:true});
-  const row = page.locator('tbody input[type="checkbox"]').first();
+  const row = table.locator('tbody input[type="checkbox"]').first();
 
+  await expect(row).toBeVisible();
   await table.evaluate(element => { element.scrollLeft = element.scrollWidth; });
 
-  await expect.poll(async () => header.evaluate((element) => {
-    const checkbox = element.getBoundingClientRect();
-    const viewport = element.closest('.table-wrap')!.getBoundingClientRect();
-    return checkbox.left >= viewport.left && checkbox.right <= viewport.right;
+  await expect.poll(() => table.evaluate(element => {
+    const header = element.querySelector('thead th[data-column-id="select"] input[type="checkbox"]');
+    if (!header || element.scrollLeft === 0) return false;
+    const checkbox = header.getBoundingClientRect();
+    const viewport = element.getBoundingClientRect();
+    return checkbox.width > 0 && checkbox.left >= viewport.left && checkbox.right <= viewport.right;
   })).toBe(true);
-  await expect(row).toBeVisible();
   await row.check();
   await expect(page.locator('.selection')).toContainText('1 Task selected');
 });
